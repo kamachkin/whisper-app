@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhisperApp</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+    --bg: #2b2a27;
+    --bg-sidebar: #232220;
+    --bg-card: #343330;
+    --bg-input: #3a3936;
+    --bg-hover: #3f3e3a;
+    --border: #4a4845;
+    --accent: #5b8db8;
+    --accent-hover: #6b9dc8;
+    --text: #e8e4df;
+    --text-sec: #a8a49f;
+    --text-muted: #787470;
+    --danger: #c45555;
+    --danger-hover: #d46666;
+    --success: #55aa55;
+    --radius: 10px;
+    --radius-sm: 6px;
+}
+html, body { height: 100%; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+}
+.app { display: flex; height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+    width: 300px;
+    min-width: 300px;
+    background: var(--bg-sidebar);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+}
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--border);
+}
+.sidebar-header .logo {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+}
+.icon-btn {
+    background: none;
+    border: none;
+    color: var(--text-sec);
+    cursor: pointer;
+    font-size: 20px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    transition: all .15s;
+}
+.icon-btn:hover { background: var(--bg-hover); color: var(--text); }
+.sidebar-search { padding: 12px 12px 8px; }
+.sidebar-search input {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s;
+}
+.sidebar-search input:focus { border-color: var(--accent); }
+.sidebar-search input::placeholder { color: var(--text-muted); }
+.sidebar-list { flex: 1; overflow-y: auto; padding: 4px 8px; }
+.sidebar-list::-webkit-scrollbar { width: 6px; }
+.sidebar-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.history-card {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background .15s;
+    margin-bottom: 2px;
+}
+.history-card:hover { background: var(--bg-hover); }
+.history-card.active { background: var(--bg-card); }
+.history-card { position: relative; }
+.history-card-delete {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 12px;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+    z-index: 2;
+}
+.history-card:hover .history-card-delete { display: flex; }
+.history-card-delete:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+.history-card-progress {
+    font-size: 10px;
+    color: var(--accent);
+    margin-top: 2px;
+    animation: pulse 1.4s ease-in-out infinite;
+}
+.history-card-thumb {
+    width: 56px;
+    height: 42px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: var(--bg-input);
+    flex-shrink: 0;
+}
+.history-card-info { flex: 1; min-width: 0; }
+.history-card-title {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.history-card-date { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.history-card-preview {
+    font-size: 11px;
+    color: var(--text-sec);
+    margin-top: 3px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+.sidebar-footer { padding: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+
+/* Buttons */
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all .15s;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.btn-secondary { background: var(--bg-input); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--bg-hover); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: var(--danger-hover); }
+.btn-muted { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+.btn-muted:hover { background: var(--bg-hover); color: var(--text-sec); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-full { width: 100%; }
+
+/* Main content */
+.main {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+}
+.main::-webkit-scrollbar { width: 8px; }
+.main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.main-inner { width: 100%; max-width: 1200px; }
+
+/* Upload zone */
+.upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 80px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+}
+.upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(91,141,184,.06);
+}
+.upload-zone-icon { font-size: 48px; margin-bottom: 16px; color: var(--text-muted); }
+.upload-zone h2 { font-size: 20px; font-weight: 500; margin-bottom: 8px; }
+.upload-zone p { color: var(--text-muted); font-size: 14px; }
+
+/* Form */
+.form-container { animation: fadeIn .3s ease; }
+.form-top { display: flex; gap: 24px; margin-bottom: 24px; }
+.form-preview-img {
+    width: 200px;
+    height: 140px;
+    object-fit: cover;
+    border-radius: var(--radius);
+    background: var(--bg-input);
+    flex-shrink: 0;
+}
+.form-preview-audio {
+    width: 200px;
+    height: 140px;
+    border-radius: var(--radius);
+    background: var(--bg-input);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 56px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+.form-fields { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.form-group label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-sec);
+    margin-bottom: 5px;
+    font-weight: 500;
+}
+.form-group input, .form-group select {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color .15s;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+.form-group select option { background: var(--bg-card); }
+.model-radios { display: flex; gap: 10px; flex-wrap: wrap; }
+.model-radio {
+    position: relative;
+    cursor: pointer;
+}
+.model-radio input { display: none; }
+.model-radio-label {
+    display: block;
+    padding: 8px 16px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    transition: all .15s;
+}
+.model-radio input:checked + .model-radio-label {
+    border-color: var(--accent);
+    background: rgba(91,141,184,.15);
+    color: var(--accent);
+}
+.model-radio-label:hover { background: var(--bg-hover); }
+
+/* Transcription result */
+.transcription-header { margin-bottom: 16px; }
+.transcription-header h2 { font-size: 20px; font-weight: 500; }
+.transcription-header .meta { color: var(--text-muted); font-size: 13px; margin-top: 4px; display: flex; align-items: center; gap: 12px; }
+.transcription-timer {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    font-size: 13px;
+}
+.btn-stop {
+    background: var(--danger);
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background .15s;
+}
+.btn-stop:hover { background: var(--danger-hover); }
+.text-output {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    min-height: 200px;
+    max-height: 55vh;
+    overflow-y: auto;
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.text-output::-webkit-scrollbar { width: 6px; }
+.text-output::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* Loading animation */
+.loading-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 0;
+}
+.loading-indicator span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.4s ease-in-out infinite;
+}
+.loading-indicator span:nth-child(2) { animation-delay: .2s; }
+.loading-indicator span:nth-child(3) { animation-delay: .4s; }
+@keyframes pulse {
+    0%, 80%, 100% { opacity: .3; transform: scale(.8); }
+    40% { opacity: 1; transform: scale(1); }
+}
+
+/* History detail horizontal layout */
+.history-detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+@media (min-width: 1000px) {
+    .history-detail-body {
+        flex-direction: row;
+        gap: 24px;
+    }
+    .history-detail-body .history-detail-media {
+        flex: 0 0 auto;
+        max-width: 55%;
+        min-width: 0;
+    }
+    .history-detail-body .history-detail-text {
+        flex: 1;
+        min-width: 0;
+    }
+    .history-detail-body .media-player-container {
+        margin: 0;
+    }
+    .history-detail-body .media-player-container video,
+    .history-detail-body .media-player-container audio {
+        max-height: 50vh;
+    }
+    .history-detail-body .text-output {
+        flex: 1;
+        max-height: 60vh;
+    }
+}
+
+/* Post-transcription prompt */
+.prompt-bar {
+    margin-top: 20px;
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.prompt-bar p { font-size: 14px; }
+.prompt-bar .actions { display: flex; gap: 8px; }
+
+/* History detail */
+.media-player-container { margin: 16px 0; overflow: hidden; }
+.media-player-container video {
+    display: block;
+    max-height: 70vh;
+    max-width: 100%;
+    border-radius: var(--radius);
+    background: #000;
+}
+.media-player-container audio {
+    width: 100%;
+    border-radius: var(--radius);
+}
+.actions-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+.actions-bar a { text-decoration: none; }
+
+/* Settings */
+.settings-container { animation: fadeIn .3s ease; }
+.settings-container h2 { font-size: 22px; font-weight: 500; margin-bottom: 20px; }
+.model-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+.model-table th {
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    border-bottom: 1px solid var(--border);
+}
+.model-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+.model-table tr:last-child td { border-bottom: none; }
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 500;
+}
+.badge-success { background: rgba(85,170,85,.2); color: var(--success); }
+.badge-default { background: rgba(91,141,184,.2); color: var(--accent); }
+
+/* Progress bar */
+.progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--bg-input);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 6px;
+}
+.progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width .5s ease;
+}
+
+/* Toast */
+.toast-container {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.toast {
+    padding: 12px 20px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    animation: slideIn .3s ease;
+    max-width: 350px;
+}
+.toast-success { background: rgba(85,170,85,.9); color: #fff; }
+.toast-error { background: rgba(196,85,85,.9); color: #fff; }
+.toast-info { background: rgba(91,141,184,.9); color: #fff; }
+
+/* Upload progress */
+.upload-progress {
+    text-align: center;
+    padding: 60px 40px;
+}
+.spinner {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(50px); } to { opacity: 1; transform: none; } }
+
+.empty-state {
+    text-align: center;
+    padding: 20px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* Server status lamp */
+.server-lamp {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--success);
+    display: inline-block;
+    transition: background .3s;
+    flex-shrink: 0;
+    cursor: default;
+}
+.server-lamp.offline {
+    background: var(--danger);
+}
+
+/* Confirm modal */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 900;
+    animation: fadeIn .2s;
+}
+.modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    max-width: 400px;
+    width: 90%;
+}
+.modal h3 { font-size: 16px; margin-bottom: 12px; }
+.modal p { font-size: 14px; color: var(--text-sec); margin-bottom: 20px; }
+.modal .actions { display: flex; gap: 8px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+
+<div class="app">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <span class="logo">WhisperApp</span>
+            <div style="display:flex;align-items:center;gap:8px">
+                <span class="server-lamp" id="serverLamp" title="Сервер работает"></span>
+                <button class="icon-btn" onclick="showSettings()" title="Настройки">⚙</button>
+            </div>
+        </div>
+        <div class="sidebar-search">
+            <input type="text" placeholder="Поиск по названию..." id="searchInput" oninput="filterHistory()">
+        </div>
+        <div class="sidebar-list" id="historyList"></div>
+        <div class="sidebar-footer">
+            <button class="btn btn-primary btn-full" onclick="showUpload()">+ Новая транскрибация</button>
+            <button class="btn btn-secondary btn-full btn-sm" id="activeTranscBtn" style="display:none" onclick="showActiveTranscription()">🔴 Текущая транскрибация</button>
+            <button class="btn btn-muted btn-full btn-sm" onclick="clearTemp()">Очистить исходные файлы</button>
+            <button class="btn btn-muted btn-full btn-sm" onclick="shutdownServer()">⏻ Остановить сервер</button>
+        </div>
+    </aside>
+    <main class="main" id="mainContent"></main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let historyItems = [];
+let currentView = 'upload';
+let uploadedFileInfo = null;
+let activeHistoryItem = null;
+
+// ── Active transcription state (survives navigation) ──
+let activeTranscription = null; // {evtSource, dirName, name, file, fullText, done, startTime, timerInterval}
+
+const MAIN_LANGS = [
+    {code:'auto', name:'Автоопределение'},
+    {code:'ru', name:'Русский'},
+    {code:'en', name:'English'},
+    {code:'de', name:'Deutsch'},
+    {code:'fr', name:'Français'},
+    {code:'es', name:'Español'},
+    {code:'it', name:'Italiano'},
+    {code:'pt', name:'Português'},
+    {code:'zh', name:'中文'},
+    {code:'ja', name:'日本語'},
+    {code:'ko', name:'한국어'},
+    {code:'ar', name:'العربية'},
+    {code:'tr', name:'Türkçe'},
+    {code:'pl', name:'Polski'},
+    {code:'uk', name:'Українська'},
+    {code:'nl', name:'Nederlands'}
+];
+const ALL_LANGS = [
+    {code:'af',name:'Afrikaans'},{code:'am',name:'Amharic'},{code:'hy',name:'Armenian'},
+    {code:'as',name:'Assamese'},{code:'az',name:'Azerbaijani'},{code:'ba',name:'Bashkir'},
+    {code:'eu',name:'Basque'},{code:'be',name:'Belarusian'},{code:'bn',name:'Bengali'},
+    {code:'bs',name:'Bosnian'},{code:'br',name:'Breton'},{code:'bg',name:'Bulgarian'},
+    {code:'my',name:'Burmese'},{code:'ca',name:'Catalan'},{code:'hr',name:'Croatian'},
+    {code:'cs',name:'Czech'},{code:'da',name:'Danish'},{code:'et',name:'Estonian'},
+    {code:'fo',name:'Faroese'},{code:'fi',name:'Finnish'},{code:'gl',name:'Galician'},
+    {code:'ka',name:'Georgian'},{code:'el',name:'Greek'},{code:'gu',name:'Gujarati'},
+    {code:'ht',name:'Haitian Creole'},{code:'ha',name:'Hausa'},{code:'haw',name:'Hawaiian'},
+    {code:'he',name:'Hebrew'},{code:'hi',name:'Hindi'},{code:'hu',name:'Hungarian'},
+    {code:'is',name:'Icelandic'},{code:'id',name:'Indonesian'},{code:'ga',name:'Irish'},
+    {code:'jw',name:'Javanese'},{code:'kn',name:'Kannada'},{code:'kk',name:'Kazakh'},
+    {code:'km',name:'Khmer'},{code:'lo',name:'Lao'},{code:'la',name:'Latin'},
+    {code:'lv',name:'Latvian'},{code:'ln',name:'Lingala'},{code:'lt',name:'Lithuanian'},
+    {code:'lb',name:'Luxembourgish'},{code:'mk',name:'Macedonian'},{code:'mg',name:'Malagasy'},
+    {code:'ms',name:'Malay'},{code:'ml',name:'Malayalam'},{code:'mt',name:'Maltese'},
+    {code:'mi',name:'Maori'},{code:'mr',name:'Marathi'},{code:'mn',name:'Mongolian'},
+    {code:'ne',name:'Nepali'},{code:'no',name:'Norwegian'},{code:'nn',name:'Nynorsk'},
+    {code:'oc',name:'Occitan'},{code:'ps',name:'Pashto'},{code:'fa',name:'Persian'},
+    {code:'pa',name:'Punjabi'},{code:'ro',name:'Romanian'},{code:'sa',name:'Sanskrit'},
+    {code:'sr',name:'Serbian'},{code:'sn',name:'Shona'},{code:'sd',name:'Sindhi'},
+    {code:'si',name:'Sinhala'},{code:'sk',name:'Slovak'},{code:'sl',name:'Slovenian'},
+    {code:'so',name:'Somali'},{code:'su',name:'Sundanese'},{code:'sw',name:'Swahili'},
+    {code:'sv',name:'Swedish'},{code:'tl',name:'Tagalog'},{code:'tg',name:'Tajik'},
+    {code:'ta',name:'Tamil'},{code:'tt',name:'Tatar'},{code:'te',name:'Telugu'},
+    {code:'th',name:'Thai'},{code:'bo',name:'Tibetan'},{code:'tk',name:'Turkmen'},
+    {code:'ur',name:'Urdu'},{code:'uz',name:'Uzbek'},{code:'vi',name:'Vietnamese'},
+    {code:'cy',name:'Welsh'},{code:'yi',name:'Yiddish'},{code:'yo',name:'Yoruba'},
+    {code:'yue',name:'Cantonese'}
+];
+
+const BROWSER_VIDEO = ['.mp4','.webm','.ogg'];
+const BROWSER_AUDIO = ['.mp3','.wav','.ogg','.m4a','.aac','.flac','.opus'];
+
+// ── API Helpers ────────────────────────────────────────
+async function api(url, opts = {}) {
+    const res = await fetch(url, opts);
+    if (!res.ok) {
+        let msg = `Ошибка ${res.status}`;
+        try { const e = await res.json(); msg = e.detail || msg; } catch {}
+        throw new Error(msg);
+    }
+    return res;
+}
+
+async function apiJson(url, opts) { return (await api(url, opts)).json(); }
+
+// ── Toast ──────────────────────────────────────────────
+function showToast(msg, type = 'info') {
+    const c = document.getElementById('toastContainer');
+    const t = document.createElement('div');
+    t.className = `toast toast-${type}`;
+    t.textContent = msg;
+    c.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3500);
+}
+
+// ── Format date ────────────────────────────────────────
+function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit', year:'numeric' })
+         + ' ' + d.toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' });
+}
+
+// ── History sidebar ────────────────────────────────────
+async function loadHistory() {
+    try {
+        historyItems = await apiJson('/api/history');
+    } catch (e) {
+        historyItems = [];
+    }
+    renderSidebar();
+}
+
+function renderSidebar() {
+    const list = document.getElementById('historyList');
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const filtered = historyItems.filter(h =>
+        h.name.toLowerCase().includes(query) ||
+        (h.preview_text || '').toLowerCase().includes(query)
+    );
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty-state">Нет транскрибаций</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(h => {
+        const isInProgress = h.in_progress || (activeTranscription && !activeTranscription.done && activeTranscription.dirName === h.dir_name);
+        return `
+        <div class="history-card ${activeHistoryItem === h.dir_name ? 'active' : ''}"
+             onclick="showHistoryDetail('${escAttr(h.dir_name)}')">
+            <button class="history-card-delete" onclick="event.stopPropagation(); confirmDeleteHistory('${escAttr(h.dir_name)}')" title="Удалить">✕</button>
+            <img class="history-card-thumb"
+                 src="${h.has_preview ? '/api/history/' + encodeURIComponent(h.dir_name) + '/preview' : ''}"
+                 onerror="this.style.display='none'"
+                 alt="">
+            <div class="history-card-info">
+                <div class="history-card-title">${esc(h.name)}</div>
+                <div class="history-card-date">${formatDate(h.date)}</div>
+                ${isInProgress ? '<div class="history-card-progress">● Транскрибация...</div>' : `<div class="history-card-preview">${esc(h.preview_text || '')}</div>`}
+            </div>
+        </div>
+    `}).join('');
+    updateActiveTranscBtn();
+}
+
+function filterHistory() { renderSidebar(); }
+
+function updateActiveTranscBtn() {
+    const btn = document.getElementById('activeTranscBtn');
+    if (btn) {
+        btn.style.display = (activeTranscription && !activeTranscription.done) ? 'block' : 'none';
+    }
+}
+
+// ── Upload view ────────────────────────────────────────
+function showUpload() {
+    currentView = 'upload';
+    activeHistoryItem = null;
+    uploadedFileInfo = null;
+    renderSidebar();
+
+    const main = document.getElementById('mainContent');
+    main.innerHTML = `
+        <div class="main-inner">
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-zone-icon">📁</div>
+                <h2>Перетащите файл сюда</h2>
+                <p>Видео или аудио файл для транскрибации</p>
+                <input type="file" id="fileInput"
+                    accept=".mp4,.avi,.mkv,.mov,.wmv,.flv,.webm,.m4v,.mp3,.wav,.flac,.ogg,.m4a,.wma,.aac,.opus"
+                    hidden>
+            </div>
+        </div>
+    `;
+
+    const zone = document.getElementById('uploadZone');
+    const input = document.getElementById('fileInput');
+
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+        e.preventDefault();
+        zone.classList.remove('drag-over');
+        if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]);
+    });
+    input.addEventListener('change', () => { if (input.files.length) handleFileSelect(input.files[0]); });
+}
+
+async function handleFileSelect(file) {
+    const main = document.getElementById('mainContent');
+    main.innerHTML = `
+        <div class="main-inner">
+            <div class="upload-progress">
+                <div class="spinner"></div>
+                <p style="margin-top:16px; color:var(--text-sec)">Загрузка файла...</p>
+            </div>
+        </div>
+    `;
+
+    try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const result = await apiJson('/api/upload', { method: 'POST', body: fd });
+        uploadedFileInfo = result;
+        showForm();
+    } catch (e) {
+        showToast(e.message, 'error');
+        showUpload();
+    }
+}
+
+// ── Form view ──────────────────────────────────────────
+async function showForm() {
+    currentView = 'form';
+    const info = uploadedFileInfo;
+    let settings, models;
+    try {
+        [settings, models] = await Promise.all([apiJson('/api/settings'), apiJson('/api/models')]);
+    } catch {
+        settings = { default_model: 'base' };
+        models = [];
+    }
+
+    const downloaded = models.filter(m => m.downloaded);
+    const defaultModel = settings.default_model || 'base';
+
+    let langOptions = '<optgroup label="Основные">';
+    MAIN_LANGS.forEach(l => {
+        langOptions += `<option value="${l.code}" ${l.code === 'ru' ? 'selected' : ''}>${l.name}</option>`;
+    });
+    langOptions += '</optgroup><optgroup label="Все языки">';
+    ALL_LANGS.forEach(l => {
+        langOptions += `<option value="${l.code}">${l.name}</option>`;
+    });
+    langOptions += '</optgroup>';
+
+    let modelHtml;
+    if (downloaded.length === 0) {
+        modelHtml = `<p style="color:var(--text-muted); font-size:13px">
+            Нет скачанных моделей. <a href="#" onclick="showSettings(); return false" style="color:var(--accent)">Скачайте модель</a> в настройках.
+        </p>`;
+    } else {
+        modelHtml = '<div class="model-radios">' + downloaded.map(m =>
+            `<label class="model-radio">
+                <input type="radio" name="model" value="${m.name}" ${m.name === defaultModel || (downloaded.length === 1) ? 'checked' : ''}>
+                <span class="model-radio-label">${m.name} (${m.size})</span>
+            </label>`
+        ).join('') + '</div>';
+    }
+
+    const previewHtml = info.is_video && info.preview_url
+        ? `<img class="form-preview-img" src="${info.preview_url}" alt="Preview">`
+        : `<div class="form-preview-audio">🎵</div>`;
+
+    document.getElementById('mainContent').innerHTML = `
+        <div class="main-inner form-container">
+            <div class="form-top">
+                ${previewHtml}
+                <div class="form-fields">
+                    <div class="form-group">
+                        <label>Название транскрибации</label>
+                        <input type="text" id="transcName" value="${escAttr(info.suggested_name)}" placeholder="Введите название...">
+                    </div>
+                    <div class="form-group">
+                        <label>Язык</label>
+                        <select id="transcLang">${langOptions}</select>
+                    </div>
+                    <div class="form-group">
+                        <label>Модель</label>
+                        ${modelHtml}
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-full" id="startBtn" ${downloaded.length === 0 ? 'disabled' : ''}
+                    onclick="startTranscription()" style="padding:12px; font-size:15px">
+                🎯 Транскрибировать
+            </button>
+        </div>
+    `;
+}
+
+// ── Transcription (SSE) ────────────────────────────────
+function startTranscription() {
+    const name = document.getElementById('transcName').value.trim();
+    if (!name) { showToast('Введите название', 'error'); return; }
+
+    const lang = document.getElementById('transcLang').value;
+    const modelRadio = document.querySelector('input[name="model"]:checked');
+    if (!modelRadio) { showToast('Выберите модель', 'error'); return; }
+    const model = modelRadio.value;
+    const file = uploadedFileInfo.filename;
+
+    currentView = 'transcribing';
+
+    // Setup global transcription state
+    activeTranscription = { evtSource: null, dirName: '', name, file, fullText: '', done: false, stopped: false, startTime: Date.now(), timerInterval: null };
+
+    renderTranscriptionView();
+    startTimer();
+
+    const url = `/api/transcribe?file=${encodeURIComponent(file)}&name=${encodeURIComponent(name)}&lang=${encodeURIComponent(lang)}&model=${encodeURIComponent(model)}`;
+    const evtSource = new EventSource(url);
+    activeTranscription.evtSource = evtSource;
+
+    // Load history after a short delay so the new entry (meta.json) appears in sidebar
+    setTimeout(() => loadHistory(), 1500);
+
+    evtSource.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.heartbeat) return;
+        if (data.error) {
+            evtSource.close();
+            activeTranscription.done = true;
+            showToast('Ошибка: ' + data.error, 'error');
+            updateTranscriptionUI();
+            return;
+        }
+        if (data.text) {
+            activeTranscription.fullText += data.text;
+            updateTranscriptionUI();
+        }
+        if (data.done) {
+            evtSource.close();
+            activeTranscription.dirName = data.dir_name;
+            activeTranscription.done = true;
+            if (data.stopped) activeTranscription.stopped = true;
+            stopTimer();
+            loadHistory();
+            // Show full history detail view (with video player, download, etc.)
+            showHistoryDetail(data.dir_name);
+        }
+    };
+
+    evtSource.onerror = function() {
+        evtSource.close();
+        if (!activeTranscription.done) {
+            showToast('Соединение потеряно', 'error');
+            activeTranscription.done = true;
+            stopTimer();
+            updateTranscriptionUI();
+        }
+    };
+}
+
+function formatTimer(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function startTimer() {
+    const at = activeTranscription;
+    if (!at) return;
+    if (at.timerInterval) clearInterval(at.timerInterval);
+    at.timerInterval = setInterval(() => {
+        const el = document.getElementById('transcTimer');
+        if (el) el.textContent = formatTimer(Date.now() - at.startTime);
+    }, 1000);
+}
+
+function stopTimer() {
+    const at = activeTranscription;
+    if (at && at.timerInterval) {
+        clearInterval(at.timerInterval);
+        at.timerInterval = null;
+    }
+}
+
+async function stopTranscription() {
+    if (!activeTranscription || activeTranscription.done) return;
+    try {
+        await api('/api/transcribe/stop', { method: 'POST' });
+    } catch (e) { /* ignore */ }
+    // Don't close EventSource — let server send done event with dir_name
+    const btn = document.querySelector('.btn-stop');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Останавливаем...'; }
+}
+
+function renderTranscriptionView() {
+    if (currentView !== 'transcribing') return;
+    const at = activeTranscription;
+    if (!at) return;
+
+    const elapsed = at.startTime ? formatTimer(Date.now() - at.startTime) : '00:00';
+    const statusText = at.done ? (at.stopped ? '⚠ Остановлено' : 'Готово!') : 'Транскрибация...';
+    const main = document.getElementById('mainContent');
+    main.innerHTML = `
+        <div class="main-inner">
+            <div class="transcription-header">
+                <h2>${esc(at.name)}</h2>
+                <div class="meta">
+                    <span>${statusText}</span>
+                    <span class="transcription-timer" id="transcTimer">${elapsed}</span>
+                    ${at.done ? '' : '<button class="btn-stop" onclick="stopTranscription()">■ Стоп</button>'}
+                </div>
+            </div>
+            <div class="text-output" id="textOutput">${esc(at.fullText)}</div>
+            ${at.done ? '' : '<div class="loading-indicator" id="loadingIndicator"><span></span><span></span><span></span></div>'}
+            <div id="promptArea"></div>
+        </div>
+    `;
+    const textEl = document.getElementById('textOutput');
+    if (textEl) textEl.scrollTop = textEl.scrollHeight;
+
+    if (at.done && at.dirName) {
+        showPostTranscriptionActions(at.dirName, at.file, at.stopped);
+    }
+    if (!at.done) startTimer();
+}
+
+function updateTranscriptionUI() {
+    // Only update DOM if we're on the transcribing view
+    if (currentView !== 'transcribing') {
+        // Still update sidebar to show progress
+        if (activeTranscription && activeTranscription.done) loadHistory();
+        return;
+    }
+    const at = activeTranscription;
+    if (!at) return;
+
+    const textEl = document.getElementById('textOutput');
+    if (textEl) {
+        textEl.textContent = at.fullText;
+        textEl.scrollTop = textEl.scrollHeight;
+    }
+
+    if (at.done) {
+        const metaEl = document.querySelector('.transcription-header .meta span:first-child');
+        if (metaEl) metaEl.textContent = at.stopped ? '⚠ Остановлено' : 'Готово!';
+        const loadEl = document.getElementById('loadingIndicator');
+        if (loadEl) loadEl.style.display = 'none';
+        // Remove stop button
+        const stopBtn = document.querySelector('.btn-stop');
+        if (stopBtn) stopBtn.remove();
+        if (at.dirName) showPostTranscriptionActions(at.dirName, at.file, at.stopped);
+    }
+}
+
+function showActiveTranscription() {
+    if (!activeTranscription || activeTranscription.done) return false;
+    currentView = 'transcribing';
+    activeHistoryItem = null;
+    renderSidebar();
+    renderTranscriptionView();
+    return true;
+}
+
+function showPostTranscriptionActions(dirName, tempFilename, stopped) {
+    const promptArea = document.getElementById('promptArea');
+    if (!promptArea) return;
+    promptArea.innerHTML = `
+        ${stopped ? '<p style="color:var(--warning, #e2b340); margin-bottom:12px">⚠ Транскрибация была остановлена. Текст сохранён частично.</p>' : ''}
+        <div class="actions-bar">
+            <a href="/api/download-text/${encodeURIComponent(dirName)}" class="btn btn-secondary" download>📄 Скачать .txt</a>
+            ${stopped ? `<button class="btn btn-primary" onclick="retranscribe('${escAttr(dirName)}')">🔄 Повторить</button>` : ''}
+        </div>
+        <div class="prompt-bar" style="margin-top:12px">
+            <p>Удалить исходный файл из папки программы?</p>
+            <div class="actions">
+                <button class="btn btn-danger btn-sm" onclick="deleteTempAndDone('${escAttr(tempFilename)}', '${escAttr(dirName)}')">Да, удалить</button>
+                <button class="btn btn-secondary btn-sm" onclick="this.closest('.prompt-bar').remove()">Нет, оставить</button>
+            </div>
+        </div>
+    `;
+}
+
+function showDeletePrompt(dirName, tempFilename) {
+    showPostTranscriptionActions(dirName, tempFilename, false);
+}
+
+async function deleteTempAndDone(filename, dirName) {
+    try {
+        await api(`/api/temp/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+        showToast('Файл удалён', 'success');
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+    document.querySelector('.prompt-bar')?.remove();
+    loadHistory();
+}
+
+// ── History detail ─────────────────────────────────────
+async function showHistoryDetail(dirName) {
+    // If this is the currently active transcription, show the live view
+    if (activeTranscription && !activeTranscription.done && activeTranscription.dirName === dirName) {
+        showActiveTranscription();
+        return;
+    }
+
+    currentView = 'history';
+    activeHistoryItem = dirName;
+    renderSidebar();
+
+    const main = document.getElementById('mainContent');
+    main.innerHTML = '<div class="main-inner"><div class="upload-progress"><div class="spinner"></div></div></div>';
+
+    try {
+        const [meta, textData] = await Promise.all([
+            apiJson(`/api/history/${encodeURIComponent(dirName)}/meta`),
+            apiJson(`/api/history/${encodeURIComponent(dirName)}/text`)
+        ]);
+
+        // If still in progress and this is active transcription, show live view
+        if (textData.in_progress && activeTranscription && !activeTranscription.done && activeTranscription.dirName === dirName) {
+            showActiveTranscription();
+            return;
+        }
+
+        // Show in-progress message if transcription is running
+        if (textData.in_progress) {
+            const langName = [...MAIN_LANGS, ...ALL_LANGS].find(l => l.code === meta.language)?.name || meta.language;
+            const modelLbl = meta.model ? ` · ${esc(meta.model)}` : '';
+            main.innerHTML = `
+                <div class="main-inner" style="animation: fadeIn .3s ease">
+                    <div class="transcription-header">
+                        <h2>${esc(meta.name)}</h2>
+                        <div class="meta">${formatDate(meta.date)} · ${esc(langName)}${modelLbl}</div>
+                    </div>
+                    <div class="text-output" style="min-height:100px; display:flex; align-items:center; justify-content:center; color:var(--text-muted)">
+                        Транскрибация ещё выполняется...
+                    </div>
+                    <div class="loading-indicator"><span></span><span></span><span></span></div>
+                    <div class="actions-bar">
+                        <button class="btn btn-danger" onclick="confirmDeleteHistory('${escAttr(dirName)}')">🗑 Удалить запись</button>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        let mediaHtml = '';
+        if (meta.has_media) {
+            const ext = (meta.original_filename || '').substring(meta.original_filename.lastIndexOf('.')).toLowerCase();
+            const mediaUrl = `/api/history/${encodeURIComponent(dirName)}/media`;
+
+            if (meta.is_video && BROWSER_VIDEO.includes(ext)) {
+                mediaHtml = `<div class="media-player-container"><video controls src="${mediaUrl}"></video></div>`;
+            } else if (!meta.is_video && BROWSER_AUDIO.includes(ext)) {
+                mediaHtml = `<div class="media-player-container"><audio controls src="${mediaUrl}" style="width:100%"></audio></div>`;
+            } else {
+                mediaHtml = `<div style="margin:16px 0">
+                    <button class="btn btn-secondary" onclick="openInPlayer('${escAttr(dirName)}')">▶ Открыть в системном плеере</button>
+                </div>`;
+            }
+        } else {
+            mediaHtml = '<p style="color:var(--text-muted); margin:16px 0; font-size:13px">Исходный файл был удалён</p>';
+        }
+
+        const langName = [...MAIN_LANGS, ...ALL_LANGS].find(l => l.code === meta.language)?.name || meta.language;
+        const modelLabel = meta.model ? ` · ${esc(meta.model)}` : '';
+        const stoppedLabel = meta.stopped ? '<span style="color:#e2b340">⚠ Остановлено</span> · ' : '';
+
+        const deleteMediaBtn = meta.has_media
+            ? `<button class="btn btn-secondary" onclick="deleteHistoryMedia('${escAttr(dirName)}')">🗑 Удалить медиа</button>`
+            : '';
+
+        const redoBtn = meta.stopped && meta.has_media
+            ? `<button class="btn btn-primary" onclick="retranscribe('${escAttr(dirName)}')">🔄 Повторить</button>`
+            : '';
+
+        main.innerHTML = `
+            <div class="main-inner" style="animation: fadeIn .3s ease">
+                <div class="transcription-header">
+                    <h2>${esc(meta.name)}</h2>
+                    <div class="meta">${stoppedLabel}${formatDate(meta.date)} · ${esc(langName)}${modelLabel}</div>
+                </div>
+                <div class="history-detail-body">
+                    <div class="history-detail-media">${mediaHtml}</div>
+                    <div class="history-detail-text">
+                        <div class="text-output">${esc(textData.text)}</div>
+                    </div>
+                </div>
+                <div class="actions-bar">
+                    <a href="/api/download-text/${encodeURIComponent(dirName)}" class="btn btn-secondary" download>📄 Скачать .txt</a>
+                    ${redoBtn}
+                    ${deleteMediaBtn}
+                    <button class="btn btn-danger" onclick="confirmDeleteHistory('${escAttr(dirName)}')">🗑 Удалить запись</button>
+                </div>
+            </div>
+        `;
+    } catch (e) {
+        main.innerHTML = `<div class="main-inner"><p style="color:var(--danger)">Ошибка: ${esc(e.message)}</p></div>`;
+    }
+}
+
+async function openInPlayer(dirName) {
+    try {
+        await api(`/api/open-in-player/${encodeURIComponent(dirName)}`, { method: 'POST' });
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function deleteHistoryMedia(dirName) {
+    if (!confirm('Удалить исходный медиа-файл? Текст транскрибации сохранится.')) return;
+    try {
+        await api(`/api/history/${encodeURIComponent(dirName)}/media`, { method: 'DELETE' });
+        showToast('Медиа удалено', 'success');
+        showHistoryDetail(dirName);
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function retranscribe(dirName) {
+    let meta;
+    try {
+        meta = await apiJson(`/api/history/${encodeURIComponent(dirName)}/meta`);
+    } catch (e) {
+        showToast('Не удалось получить данные записи', 'error');
+        return;
+    }
+    if (!meta.has_media) {
+        showToast('Исходный файл удалён, повтор невозможен', 'error');
+        return;
+    }
+    uploadedFileInfo = {
+        filename: meta.original_filename,
+        is_video: meta.is_video,
+        suggested_name: meta.name,
+        preview_url: `/api/history/${encodeURIComponent(dirName)}/preview`
+    };
+    showForm();
+    // Pre-fill language after form renders
+    setTimeout(() => {
+        const langSelect = document.getElementById('transcLang');
+        if (langSelect && meta.language) langSelect.value = meta.language;
+    }, 50);
+}
+
+function confirmDeleteHistory(dirName) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+        <div class="modal">
+            <h3>Удалить запись?</h3>
+            <p>Транскрибация будет удалена безвозвратно.</p>
+            <div class="actions">
+                <button class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">Отмена</button>
+                <button class="btn btn-danger" id="confirmDelBtn">Удалить</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+    document.getElementById('confirmDelBtn').addEventListener('click', async () => {
+        overlay.remove();
+        try {
+            await api(`/api/history/${encodeURIComponent(dirName)}`, { method: 'DELETE' });
+            showToast('Запись удалена', 'success');
+            await loadHistory();
+            showUpload();
+        } catch (e) {
+            showToast(e.message, 'error');
+        }
+    });
+}
+
+// ── Clear temp ─────────────────────────────────────────
+async function clearTemp() {
+    try {
+        await api('/api/clear-temp', { method: 'POST' });
+        showToast('Исходные файлы удалены', 'success');
+        loadHistory();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+// ── Server status ──────────────────────────────────────
+let serverOnline = true;
+
+function setServerStatus(online) {
+    serverOnline = online;
+    const lamp = document.getElementById('serverLamp');
+    if (lamp) {
+        lamp.classList.toggle('offline', !online);
+        lamp.title = online ? 'Сервер работает' : 'Сервер остановлен';
+    }
+}
+
+async function checkHeartbeat() {
+    try {
+        const res = await fetch('/api/heartbeat', { method: 'POST' });
+        setServerStatus(res.ok);
+    } catch {
+        setServerStatus(false);
+    }
+}
+
+async function shutdownServer() {
+    if (!confirm('Остановить сервер WhisperApp?')) return;
+    try {
+        await fetch('/api/shutdown', { method: 'POST' });
+    } catch {}
+    setServerStatus(false);
+    showToast('Сервер остановлен', 'info');
+}
+
+// ── Settings view ──────────────────────────────────────
+async function showSettings() {
+    currentView = 'settings';
+    activeHistoryItem = null;
+    renderSidebar();
+
+    const main = document.getElementById('mainContent');
+    main.innerHTML = '<div class="main-inner"><div class="upload-progress"><div class="spinner"></div></div></div>';
+
+    try {
+        const models = await apiJson('/api/models');
+        renderSettings(models);
+    } catch (e) {
+        main.innerHTML = `<div class="main-inner"><p style="color:var(--danger)">Ошибка: ${esc(e.message)}</p></div>`;
+    }
+}
+
+function renderSettings(models) {
+    const main = document.getElementById('mainContent');
+    const rows = models.map(m => {
+        let actionHtml;
+        if (m.downloaded) {
+            actionHtml = `
+                <span class="badge badge-success">Скачана</span>
+                ${m.is_default ? '<span class="badge badge-default">По умолч.</span>' : `<button class="btn btn-sm btn-secondary" onclick="setDefaultModel('${m.name}')">Выбрать</button>`}
+                <button class="btn btn-sm btn-muted" onclick="deleteModel('${m.name}')">✕</button>
+            `;
+        } else {
+            actionHtml = `<button class="btn btn-sm btn-primary" id="dl-btn-${m.name}" onclick="downloadModel('${m.name}')">Скачать</button>
+                          <div id="dl-progress-${m.name}"></div>`;
+        }
+        return `<tr>
+            <td><strong>${m.name}</strong></td>
+            <td>${m.size}</td>
+            <td>${m.speed}</td>
+            <td>${m.quality}</td>
+            <td id="actions-${m.name}">${actionHtml}</td>
+        </tr>`;
+    }).join('');
+
+    main.innerHTML = `
+        <div class="main-inner settings-container">
+            <button class="btn btn-secondary btn-sm" onclick="showUpload()" style="margin-bottom:20px">← Назад</button>
+            <h2>Настройки</h2>
+            <h3 style="font-size:16px; margin-bottom:12px; color:var(--text-sec)">Модели Whisper</h3>
+            <table class="model-table">
+                <thead><tr>
+                    <th>Модель</th><th>Размер</th><th>Скорость</th><th>Точность</th><th>Действия</th>
+                </tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>
+    `;
+}
+
+async function downloadModel(name) {
+    const btn = document.getElementById(`dl-btn-${name}`);
+    const prog = document.getElementById(`dl-progress-${name}`);
+    if (btn) btn.disabled = true;
+    prog.innerHTML = '<div class="progress-bar"><div class="progress-bar-fill" id="pbar-' + name + '" style="width:0%"></div></div><span style="font-size:11px;color:var(--text-muted)" id="ptext-' + name + '">0%</span>';
+
+    const evtSource = new EventSource(`/api/models/download/${encodeURIComponent(name)}`);
+    evtSource.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.progress !== undefined) {
+            const bar = document.getElementById(`pbar-${name}`);
+            const txt = document.getElementById(`ptext-${name}`);
+            if (bar) bar.style.width = data.progress + '%';
+            if (txt) txt.textContent = data.progress + '%';
+        }
+        if (data.done) {
+            evtSource.close();
+            showToast(`Модель ${name} скачана`, 'success');
+            showSettings();
+        }
+        if (data.error) {
+            evtSource.close();
+            showToast('Ошибка: ' + data.error, 'error');
+            if (btn) btn.disabled = false;
+            prog.innerHTML = '';
+        }
+    };
+    evtSource.onerror = function() {
+        evtSource.close();
+        showToast('Ошибка загрузки', 'error');
+        if (btn) btn.disabled = false;
+        prog.innerHTML = '';
+    };
+}
+
+async function deleteModel(name) {
+    try {
+        await api(`/api/models/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        showToast(`Модель ${name} удалена`, 'success');
+        showSettings();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function setDefaultModel(name) {
+    try {
+        await api('/api/models/default', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: name })
+        });
+        showToast(`${name} — модель по умолчанию`, 'success');
+        showSettings();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+// ── Escape helpers ─────────────────────────────────────
+function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s || '';
+    return d.innerHTML;
+}
+function escAttr(s) {
+    return (s || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// ── Setup screen (first-run progress) ──────────────────
+function showSetupScreen() {
+    currentView = 'setup';
+    const main = document.getElementById('mainContent');
+    main.innerHTML = `
+        <div class="main-inner" style="max-width:480px;text-align:center">
+            <div style="font-size:48px;margin-bottom:16px">📦</div>
+            <h2 style="margin-bottom:8px">Подготовка WhisperApp</h2>
+            <p style="color:var(--text-sec);margin-bottom:24px">Копирование моделей...</p>
+            <div class="progress-bar" style="height:8px;margin-bottom:8px">
+                <div class="progress-bar-fill" id="setupBar" style="width:0%"></div>
+            </div>
+            <p style="font-size:12px;color:var(--text-muted)" id="setupDetail">Подготовка...</p>
+        </div>
+    `;
+}
+
+async function pollSetup() {
+    showSetupScreen();
+    while (true) {
+        try {
+            const s = await apiJson('/api/setup-status');
+            if (s.status === 'done') break;
+            if (s.status === 'copying' && s.total > 0) {
+                const pct = Math.round(s.current / s.total * 100);
+                const bar = document.getElementById('setupBar');
+                const detail = document.getElementById('setupDetail');
+                if (bar) bar.style.width = pct + '%';
+                if (detail) detail.textContent = `${s.file} — ${pct}%`;
+            }
+        } catch { /* server not ready yet */ }
+        await new Promise(r => setTimeout(r, 300));
+    }
+}
+
+// ── Init ───────────────────────────────────────────────
+async function init() {
+    // Check if first-run setup is needed
+    try {
+        const s = await apiJson('/api/setup-status');
+        if (s.status !== 'done') {
+            await pollSetup();
+        }
+    } catch {}
+
+    await loadHistory();
+    showUpload();
+    // Heartbeat — keeps server alive and updates status lamp
+    setInterval(() => checkHeartbeat(), 5000);
+    checkHeartbeat();
+}
+init();
+</script>
+</body>
+</html>
